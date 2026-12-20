@@ -1,9 +1,15 @@
 {
   "barStyle": 1, "barCount": 64, "barGap": 6, "segmentHeight": 50, "segmentGap": 6, "barHeight": 88,
-  "zeroLine": true, "roundedBars": false, "bottomOffset": 0, "sideMargin": 0, "mirrorBars": false,
-  "glow": 0, "barOpacity": 100, "verticalFade": 25,
-  "colorMode": 0, "hueStart": 0, "hueRange": 110, "rainbowSpeed": 0, "saturation": 100, "lightness": 50,
-  "showPeaks": false, "peakFall": 1, "reflection": false,
-  "freqRange": 100, "freqCurve": 0, "includeLowestBin": false, "bassCompensation": 100, "autoGain": true,
-  "perBarGain": 0, "sharpen": 50, "sensitivity": 100, "contrast": 78, "smoothRise": 26, "smoothFall": 26
+  "zeroLine": false, "roundedBars": false, "verticalFade": 50, "glow": 0, "barOpacity": 100,
+  "bottomOffset": 0, "sideMargin": 0, "mirrorBars": false,
+  "colorMode": 0, "hueStart": 0, "hueRange": 110, "rainbowSpeed": 0, "saturation": 100, "lightness": 56,
+  "bandColorBass": "#ffd400", "bandColorMid": "#22e06a", "bandColorHigh": "#ff00d8",
+  "bandBassEnd": 17, "bandMidEnd": 83, "bandBlend": 0,
+  "levelColorLow": "#19e65a", "levelColorMid": "#ffe020", "levelColorHigh": "#ff1a1a",
+  "colorA": "#ff1040", "colorB": "#40d0f0",
+  "autoGain": true, "sensitivity": 100, "freqRange": 78, "freqCurve": 0, "bassCompensation": 100,
+  "perBarGain": 0, "sharpen": 50, "contrast": 83, "smoothRise": 27, "smoothFall": 27, "includeLowestBin": false,
+  "showPeaks": false, "peakFall": 1, "reflection": false, "reflectionOpacity": 31, "reflectionHeight": 50,
+  "bgColor": "#160b10", "useBgImage": false, "bgBlur": 0, "bgDim": 0,
+  "maxFps": 30, "debug": false
 }
