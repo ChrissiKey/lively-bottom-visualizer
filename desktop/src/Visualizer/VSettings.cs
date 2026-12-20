@@ -139,23 +139,14 @@ public sealed class VSettings
         return s;
     }
 
-    private static double Num(IReadOnlyDictionary<string, JsonNode?> v, string k, double d)
-    {
-        if (!v.TryGetValue(k, out var n) || n is not JsonValue jv) return d;
-        if (jv.TryGetValue(out double x) && double.IsFinite(x)) return x;
-        if (jv.TryGetValue(out string? str) &&
-            double.TryParse(str, NumberStyles.Float, CultureInfo.InvariantCulture, out x) && double.IsFinite(x)) return x;
-        if (jv.TryGetValue(out bool b)) return b ? 1 : 0;
-        return d;
-    }
+    private static double Num(IReadOnlyDictionary<string, JsonNode?> v, string k, double d) =>
+        v.TryGetValue(k, out var n) ? JsonNum.Get(n, d) : d;
 
     private static bool Bool(IReadOnlyDictionary<string, JsonNode?> v, string k, bool d)
     {
         if (!v.TryGetValue(k, out var n) || n is not JsonValue jv) return d;
-        if (jv.TryGetValue(out bool b)) return b;
-        if (jv.TryGetValue(out string? s)) return s == "true";
-        if (jv.TryGetValue(out double x)) return x != 0;
-        return d;
+        if (jv.GetValueKind() == System.Text.Json.JsonValueKind.String) return jv.GetValue<string>() == "true";
+        return JsonNum.TryGet(jv, out double x) ? x != 0 : d;
     }
 
     private static string Color(IReadOnlyDictionary<string, JsonNode?> v, string k, string d)

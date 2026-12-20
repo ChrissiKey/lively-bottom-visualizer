@@ -205,8 +205,7 @@ public sealed class TrayApp : ApplicationContext
     public void PressButton(string key)
     {
         if (!Definition.IsButton(key)) return;
-        int slot = (int)Math.Clamp(Settings.Values.TryGetValue("slotNumber", out var sn) && sn is JsonValue v &&
-                                   v.TryGetValue(out double d) ? d : 0, 0, 2) + 1;
+        int slot = (int)Math.Clamp(JsonNum.Get(Settings.Values.GetValueOrDefault("slotNumber"), 0), 0, 2) + 1;
         switch (key)
         {
             case "saveSlot":
@@ -371,7 +370,7 @@ public sealed class TrayApp : ApplicationContext
         settings.Font = new Font(settings.Font, FontStyle.Bold);
         m.Items.Add(settings);
 
-        var style = Settings.Values.TryGetValue("visualStyle", out var vs) && vs is JsonValue vsv && vsv.TryGetValue(out double vsd) ? (int)vsd : 0;
+        var style = (int)JsonNum.Get(Settings.Values.GetValueOrDefault("visualStyle"), 0);
         var styleMenu = new ToolStripMenuItem(L.T("Darstellung", "Style"));
         styleMenu.DropDownItems.Add(Radio(L.T("Equalizer (Balken)", "Equalizer (bars)"), style == 0, () => SetStyle(0)));
         styleMenu.DropDownItems.Add(Radio(L.T("Regen-Szene", "Rain scene"), style == 1, () => SetStyle(1)));

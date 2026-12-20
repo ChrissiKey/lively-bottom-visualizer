@@ -27,7 +27,7 @@ public sealed class SceneConfig
             var json = Path.ChangeExtension(imagePath, ".json");
             if (!File.Exists(json) || new FileInfo(json).Length > 65536) return cfg;
             if (JsonNode.Parse(File.ReadAllText(json)) is not JsonObject o) return cfg;
-            float F(JsonNode? n, float d) => n is JsonValue v && v.TryGetValue(out double x) && double.IsFinite(x) ? (float)Math.Clamp(x, -1, 2) : d;
+            float F(JsonNode? n, float d) => JsonNum.TryGet(n, out double x) ? (float)Math.Clamp(x, -1, 2) : d;
             Rgb C(JsonNode? n) => Rgb.FromHex(n is JsonValue v && v.TryGetValue(out string? s) ? s : "#ffb347");
             if (o["lamps"] is JsonArray lamps)
                 foreach (var l in lamps.Take(32))

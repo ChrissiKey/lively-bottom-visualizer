@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>BottomVisualizer</AssemblyName>
     <RootNamespace>BottomVisualizer.Desktop</RootNamespace>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <Product>Bottom Visualizer Desktop</Product>
     <Company>ChrissiKey</Company>
     <Copyright>MIT License</Copyright>
