@@ -10,6 +10,6 @@
   "autoGain": true, "sensitivity": 100, "freqRange": 78, "freqCurve": 0, "bassCompensation": 100,
   "perBarGain": 0, "sharpen": 50, "contrast": 83, "smoothRise": 27, "smoothFall": 27, "includeLowestBin": false,
   "showPeaks": false, "peakFall": 1, "reflection": false, "reflectionOpacity": 31, "reflectionHeight": 50,
-  "bgColor": "#160b10", "useBgImage": false, "bgBlur": 0, "bgDim": 0,
+  "bgColor": "#000000", "useBgImage": false, "bgBlur": 0, "bgDim": 0,
   "maxFps": 30, "debug": false
 }
