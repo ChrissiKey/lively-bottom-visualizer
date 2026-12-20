@@ -1,0 +1,9 @@
+{
+  "barStyle": 1, "barCount": 64, "barGap": 6, "segmentHeight": 50, "segmentGap": 6, "barHeight": 88,
+  "zeroLine": true, "roundedBars": false, "bottomOffset": 0, "sideMargin": 0, "mirrorBars": false,
+  "glow": 0, "barOpacity": 100, "verticalFade": 25,
+  "colorMode": 0, "hueStart": 0, "hueRange": 110, "rainbowSpeed": 0, "saturation": 100, "lightness": 50,
+  "showPeaks": false, "peakFall": 1, "reflection": false,
+  "freqRange": 100, "freqCurve": 0, "includeLowestBin": false, "bassCompensation": 100, "autoGain": true,
+  "perBarGain": 0, "sharpen": 50, "sensitivity": 100, "contrast": 78, "smoothRise": 26, "smoothFall": 26
+}

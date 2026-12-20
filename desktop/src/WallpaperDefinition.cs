@@ -44,18 +44,24 @@ public sealed class WallpaperDefinition
             }
         }
 
-        // Die Desktop-Version liefert bereits logarithmisch verteilte Bänder
-        // (30 Hz bis 16 kHz). Die Lively-Standardwerte sind auf Livelys grobe,
-        // lineare Daten abgestimmt, deshalb hier eigene Standardwerte.
-        foreach (var (key, value) in DesktopDefaults)
-            if (Defaults.ContainsKey(key)) Defaults[key] = JsonValue.Create(value);
+        // Standardwerte der Desktop-Version: presets\meine-einstellungen.json
+        // (die Einstellungen der Projekt-Besitzerin). Fehlt die Datei, gelten
+        // freqRange 100 / freqCurve 0, weil die Desktop-Version bereits
+        // logarithmisch verteilte Bänder (30 Hz – 16 kHz) liefert.
+        Defaults["freqRange"] = JsonValue.Create(100);
+        Defaults["freqCurve"] = JsonValue.Create(0);
+        try
+        {
+            var preset = Path.Combine(webDir, "presets", "meine-einstellungen.json");
+            if (File.Exists(preset) && JsonNode.Parse(File.ReadAllText(preset)) is JsonObject obj)
+                foreach (var (key, value) in obj)
+                    if (Defaults.ContainsKey(key)) Defaults[key] = value?.DeepClone();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("DesktopDefaults", ex);
+        }
     }
-
-    private static readonly Dictionary<string, int> DesktopDefaults = new()
-    {
-        ["freqRange"] = 100, // ganzes Spektrum 30 Hz – 16 kHz
-        ["freqCurve"] = 0,   // Bänder sind schon logarithmisch
-    };
 
     public bool IsSetting(string key) => Defaults.ContainsKey(key);
 
