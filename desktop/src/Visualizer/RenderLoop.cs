@@ -41,22 +41,21 @@ public sealed class RenderLoop : IDisposable
 
     private void Run()
     {
-        ID2D1Factory? factory = null;
-        IDWriteFactory? dwrite = null;
+        GpuContext? gpu = null;
         var canvases = new Dictionary<DesktopWindow, D2DCanvas>();
         var painters = new Dictionary<DesktopWindow, Painter>();
         double[] display = Array.Empty<double>(), peaks = Array.Empty<double>();
         double lastFrame = 0;
         try
         {
-            factory = D2D1.D2D1CreateFactory<ID2D1Factory>(Vortice.Direct2D1.FactoryType.SingleThreaded);
-            dwrite = DWrite.DWriteCreateFactory<IDWriteFactory>(Vortice.DirectWrite.FactoryType.Shared);
+            gpu = new GpuContext();
         }
         catch (Exception ex)
         {
             Log.Error("Direct2D init", ex);
             return;
         }
+
 
         while (_running)
         {
@@ -103,7 +102,7 @@ public sealed class RenderLoop : IDisposable
                 {
                     if (!canvases.TryGetValue(w, out var canvas))
                     {
-                        canvas = new D2DCanvas(factory, dwrite);
+                        canvas = new D2DCanvas(gpu);
                         canvases[w] = canvas;
                         painters[w] = new Painter();
                     }
@@ -121,13 +120,15 @@ public sealed class RenderLoop : IDisposable
                 foreach (var c in canvases.Values) c.Dispose();
                 canvases.Clear();
                 painters.Clear();
-                Thread.Sleep(500);
+                // Grafikgerät komplett neu anlegen (z. B. nach Treiber-Update)
+                try { gpu?.Dispose(); gpu = new GpuContext(); }
+                catch (Exception ex2) { Log.Error("GpuContext", ex2); }
+                Thread.Sleep(1000);
             }
         }
 
         foreach (var c in canvases.Values) c.Dispose();
-        dwrite?.Dispose();
-        factory?.Dispose();
+        gpu?.Dispose();
     }
 
     public void Dispose()
