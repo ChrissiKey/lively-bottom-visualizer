@@ -39,6 +39,15 @@
       "splashes": {
         "text": "Spritzer am Boden"
       },
+      "screenDrops": {
+        "text": "Tropfen laufen über den Bildschirm"
+      },
+      "screenDropAmount": {
+        "text": "Tropfen auf dem Bildschirm: Menge"
+      },
+      "swayAmount": {
+        "text": "Wind bewegt Laterne und Bäume"
+      },
       "skyLabel": {
         "value": "Himmel & Licht:"
       },

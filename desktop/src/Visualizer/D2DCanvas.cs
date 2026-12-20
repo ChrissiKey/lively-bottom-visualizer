@@ -211,6 +211,10 @@ public sealed class D2DCanvas : ICanvas, IDisposable
         _gradients.Clear();
         foreach (var b in _glows.Values) b.Dispose();
         _glows.Clear();
+        _imageBrush?.Dispose();
+        _imageBrush = null;
+        _maskBrush?.Dispose();
+        _maskBrush = null;
         _image?.Dispose();
         _image = null;
         _imagePath = "";
@@ -252,6 +256,56 @@ public sealed class D2DCanvas : ICanvas, IDisposable
         _rt!.DrawBitmap(img, new Vortice.RawRectF(x, y, x + dw, y + dh), 1f,
             Vortice.Direct2D1.BitmapInterpolationMode.Linear, null);
         return (x, y, dw, dh);
+    }
+
+    private ID2D1BitmapBrush? _imageBrush;
+    private ID2D1RadialGradientBrush? _maskBrush;
+
+    public void DrawImagePiece(string path, (float X, float Y, float W, float H) img, RelRect area,
+        float pivotX, float pivotY, float angleDeg, float shift)
+    {
+        var bmp = LoadImage(path);
+        if (bmp == null || img.W <= 0) return;
+        if (_imageBrush == null || _imageBrush.Bitmap?.NativePointer != bmp.NativePointer)
+        {
+            _imageBrush?.Dispose();
+            _imageBrush = _rt!.CreateBitmapBrush(bmp, null, null);
+            _imageBrush.InterpolationMode = Vortice.Direct2D1.BitmapInterpolationMode.Linear;
+        }
+        if (_maskBrush == null)
+        {
+            var stops = new[]
+            {
+                new GradientStop(0, new Color4(1, 1, 1, 1)),
+                new GradientStop(0.65f, new Color4(1, 1, 1, 1)),
+                new GradientStop(1, new Color4(1, 1, 1, 0)),
+            };
+            using var collection = _rt!.CreateGradientStopCollection(stops);
+            _maskBrush = _rt.CreateRadialGradientBrush(new RadialGradientBrushProperties(Vector2.Zero, Vector2.Zero, 1, 1), collection);
+        }
+        var size = bmp.Size;
+        float x0 = img.X + area.X0 * img.W, y0 = img.Y + area.Y0 * img.H;
+        float x1 = img.X + area.X1 * img.W, y1 = img.Y + area.Y1 * img.H;
+        // Bild an seine Bildschirm-Position, dann Drehung um den Aufhängepunkt und Verschiebung
+        var move = Matrix3x2.CreateRotation(angleDeg * MathF.PI / 180f, new Vector2(pivotX, pivotY))
+                   * Matrix3x2.CreateTranslation(shift, 0);
+        _imageBrush.Transform = Matrix3x2.CreateScale(img.W / size.Width, img.H / size.Height)
+                                * Matrix3x2.CreateTranslation(img.X, img.Y) * move;
+        // Weicher Rand: ovale Maske über dem Bereich
+        _maskBrush.Center = new Vector2((x0 + x1) / 2, (y0 + y1) / 2);
+        _maskBrush.RadiusX = (x1 - x0) / 2;
+        _maskBrush.RadiusY = (y1 - y0) / 2;
+        var layer = new LayerParameters1
+        {
+            ContentBounds = new Vortice.RawRectF(x0, y0, x1, y1),
+            MaskTransform = Matrix3x2.Identity,
+            Opacity = 1,
+            OpacityBrush = _maskBrush,
+            LayerOptions = LayerOptions1.None,
+        };
+        _rt!.PushLayer(layer, null!);
+        _rt.FillRectangle(new Vortice.RawRectF(x0, y0, x1, y1), _imageBrush);
+        _rt.PopLayer();
     }
 
     public void DrawLine(float x1, float y1, float x2, float y2, float width, Rgb color, float alpha)

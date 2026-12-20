@@ -30,6 +30,8 @@ public interface ICanvas
     void ResetMirror();
     /// <summary>Bild so zeichnen, dass es die Fläche füllt (wie CSS "cover"). Gibt die Bildfläche zurück (x, y, w, h).</summary>
     (float X, float Y, float W, float H) DrawImageCover(string path, float W, float H);
+    /// <summary>Bildteil (area, relativ zum Bild) gedreht um (pivotX, pivotY) und seitlich verschoben neu zeichnen, mit weichem Rand.</summary>
+    void DrawImagePiece(string path, (float X, float Y, float W, float H) img, RelRect area, float pivotX, float pivotY, float angleDeg, float shift);
     void DrawLine(float x1, float y1, float x2, float y2, float width, Rgb color, float alpha);
     void FillEllipse(float cx, float cy, float rx, float ry, Rgb color, float alpha);
     /// <summary>Weicher runder Lichtschein: innen alpha, nach außen auf 0.</summary>
@@ -81,7 +83,7 @@ public sealed class Painter
             _scene.DrawBack(c, S, S.SceneImagePath!, W, H);
         }
         else DrawAllBars(c, W, H, S, hueShift, display, peaks); // eigener Stil: Balken ODER Szene
-        if (sceneOn) _scene.DrawFront(c, W, H);
+        if (sceneOn) _scene.DrawFront(c, S, W, H);
 
         DrawNotice(c, W, H, notice, now);
         if (S.Debug && debugCore != null) DrawDebug(c, H, S, debugCore);

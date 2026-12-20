@@ -28,7 +28,7 @@ Grafikkarte, ohne Browser im Hintergrund. Die Visualizer-Logik ist eine direkte 
 | 💾 **Sicherung** | Drei Speicherplätze (Gruppe 6), Presets, Export und Import als Datei, automatische Sicherung bei jedem Schließen des Einstellungsfensters (die letzten 20). |
 | 🔊 **Audio** | Systemton direkt abgreifen, Audiogerät wählbar, Gerätewechsel wird erkannt. Feinere Bass-Auflösung als in Lively (≈ 12 Hz). Töne unter 30 Hz (z. B. Wachhalte-Töne für Lautsprecher) landen im untersten Band, das standardmäßig ausgeblendet ist. |
 | 🚀 **Autostart** | *Mit Windows starten* per Häkchen im Tray-Menü. |
-| 🌧️ **Regen-Szene** | Eigener Stil statt der Balken: dein Bild als Kulisse mit Regen in zwei Ebenen, Wind, Spritzern, ziehenden Wolken, Laternenschein, schimmernden Spiegelungen und **Blitzen bei harten Kicks**. Regen und Wind werden mit der Musik stärker. Umschalten über *Darstellung* im Tray-Menü oder in Gruppe 8. |
+| 🌧️ **Regen-Szene** | Eigener Stil statt der Balken: dein Bild als Kulisse mit Regen in zwei Ebenen, der auf dem Boden aufschlägt, Tropfen, die über den Bildschirm laufen, ziehenden Wolken, Laterne und Bäumen im Wind, Laternenschein, schimmernden Spiegelungen und **Blitzen bei harten Kicks** hinten über Wald und Himmel. Regen und Wind werden mit der Musik stärker. Umschalten über *Darstellung* im Tray-Menü oder in Gruppe 8. |
 | 🛡️ **Wächter** | Hängt das Zeichnen oder die Oberfläche länger als 20–30 Sekunden oder stürzt das Programm ab, startet es sich selbst neu. |
 
 ## Eigene Szene
@@ -41,15 +41,27 @@ Eine Datei mit gleichem Namen und Endung `.json` beschreibt, wo im Bild Laternen
 ```json
 {
   "lamps": [ { "x": 0.376, "y": 0.295, "r": 0.11, "color": "#ffb347" } ],
-  "sky": { "x0": 0.33, "y0": 0.0, "x1": 0.82, "y1": 0.28 },
+  "sky":  { "x0": 0.33, "y0": 0.0, "x1": 0.82, "y1": 0.28 },
+  "back": { "x0": 0.36, "y0": 0.0, "x1": 0.80, "y1": 0.40 },
   "ground": 0.70,
-  "reflections": [ { "x": 0.50, "y0": 0.72, "y1": 1.0, "w": 0.035, "color": "#ffb347" } ]
+  "reflections": [ { "x": 0.50, "y0": 0.72, "y1": 1.0, "w": 0.035, "color": "#ffb347" } ],
+  "sway": [
+    { "x0": 0.325, "y0": 0.15, "x1": 0.425, "y1": 0.43, "px": 0.376, "py": 0.155, "angle": 1.6, "speed": 0.9 },
+    { "x0": 0.40, "y0": 0.12, "x1": 0.78, "y1": 0.48, "shift": 0.0025, "speed": 0.6 }
+  ]
 }
 ```
 
-`lamps` = leuchtende Laternen, `sky` = Bereich für Wolken und Blitze, `ground` = ab hier spritzt der Regen,
-`reflections` = schimmernde Lichtstreifen auf nassem Boden. Ohne `.json` gibt es Regen, Wolken im oberen
-Drittel und Blitze, aber keinen Laternenschein.
+| Eintrag | Bedeutung |
+|---|---|
+| `lamps` | Leuchtende Laternen (Mitte, Radius, Farbe) |
+| `sky` | Bereich für ziehende Wolken |
+| `back` | Hinterer Bereich (Wald und Himmel): nur hier schlagen Blitze ein und leuchten auf |
+| `ground` | Ab dieser Höhe liegt der Boden; dort landen die Regentropfen (ferne weiter oben, nahe weiter unten) |
+| `reflections` | Schimmernde Lichtstreifen auf nassem Boden |
+| `sway` | Bildteile, die sich im Wind bewegen: `angle` = Pendeln in Grad um den Aufhängepunkt `px`/`py` (z. B. Laterne), `shift` = seitliches Wiegen (z. B. Baumwipfel) |
+
+Ohne `.json` gibt es Regen, Wolken im oberen Drittel und Blitze, aber keinen Laternenschein und keine Bewegung im Bild.
 
 ## Installation
 
