@@ -28,6 +28,7 @@ public sealed class TrayApp : ApplicationContext
     private readonly Notice _notice = new();
     private readonly RenderLoop _loop;
     private long _settingsVersion;
+    private readonly Watchdog _watchdog;
     private readonly System.Windows.Forms.Timer _fullscreenTimer = new() { Interval = 1000 };
     private readonly System.Windows.Forms.Timer _saveTimer = new() { Interval = 800 };
     private readonly SynchronizationContext _ui;
@@ -42,7 +43,7 @@ public sealed class TrayApp : ApplicationContext
     public TrayApp()
     {
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
-        Definition = new WallpaperDefinition(Path.Combine(_appDir, "web"));
+        Definition = new WallpaperDefinition(Path.Combine(_appDir, "web"), _appDir);
         Settings = AppSettings.Load(Definition.Defaults);
         _originalWallpaper = Native.GetCurrentWallpaper();
 
@@ -57,9 +58,10 @@ public sealed class TrayApp : ApplicationContext
         _tray.DoubleClick += (_, _) => OpenSettings();
         BuildMenu();
 
-        _core.SetSettings(VSettings.From(Settings.Values, ++_settingsVersion));
+        _core.SetSettings(BuildVSettings());
         _loop = new RenderLoop(_core, _notice);
         _audio.Spectrum += _core.OnAudio;
+        _watchdog = new Watchdog(() => _loop.LastBeat, _ui);
         _fullscreenTimer.Tick += (_, _) => ApplyPauseState();
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Settings.Save(_saveBackupPending); _saveBackupPending = false; };
 
@@ -187,8 +189,15 @@ public sealed class TrayApp : ApplicationContext
 
     private void ApplyToVisualizer()
     {
-        _core.SetSettings(VSettings.From(Settings.Values, ++_settingsVersion));
+        _core.SetSettings(BuildVSettings());
         _loop.Invalidate();
+    }
+
+    private VSettings BuildVSettings()
+    {
+        var s = VSettings.From(Settings.Values, ++_settingsVersion);
+        s.SceneImagePath = s.SceneEnabled ? Definition.ResolveFile("sceneImage", s.SceneImage) : null;
+        return s;
     }
 
     private void ShowNotice(string de, string en) => _notice.Show(L.T(de, en), _core.Now);
@@ -473,6 +482,7 @@ public sealed class TrayApp : ApplicationContext
     {
         if (_exiting) return;
         _exiting = true;
+        _watchdog.Dispose();
         _fullscreenTimer.Stop();
         _saveTimer.Stop();
         Settings.Save(backup: false);

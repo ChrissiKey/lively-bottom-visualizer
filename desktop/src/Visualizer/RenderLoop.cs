@@ -18,6 +18,10 @@ public sealed class RenderLoop : IDisposable
     private List<DesktopWindow> _windows = new();
     private volatile bool _running = true;
     private volatile bool _redraw = true;
+    private long _lastBeat = Environment.TickCount64;
+
+    /// <summary>Zeitpunkt des letzten Durchgangs (für den Wächter).</summary>
+    public long LastBeat => Interlocked.Read(ref _lastBeat);
 
     /// <summary>Beim nächsten Durchgang sicher zeichnen (auch im Leerlauf), z. B. nach Einstellungsänderung.</summary>
     public void Invalidate() => _redraw = true;
@@ -59,6 +63,7 @@ public sealed class RenderLoop : IDisposable
 
         while (_running)
         {
+            Interlocked.Exchange(ref _lastBeat, Environment.TickCount64);
             try
             {
                 List<DesktopWindow> windows;
@@ -78,12 +83,13 @@ public sealed class RenderLoop : IDisposable
                 bool noticeActive = notice.Until > now;
 
                 bool mustDraw = _redraw || active.Any(w => !canvases.ContainsKey(w));
-                if (active.Count == 0 || (_core.IdleFrames > 30 && !noticeActive && !mustDraw))
+                bool sceneRunning = _core.S.SceneActive; // Regen bewegt sich immer
+                if (active.Count == 0 || (_core.IdleFrames > 30 && !noticeActive && !mustDraw && !sceneRunning))
                 {
                     // Nichts zu tun oder Stille: selten prüfen
                     if (active.Count > 0) _core.Update();
                     Thread.Sleep(200);
-                    if (active.Count == 0 || (_core.IdleFrames > 30 && !_redraw)) continue;
+                    if (active.Count == 0 || (_core.IdleFrames > 30 && !_redraw && !sceneRunning)) continue;
                 }
                 _redraw = false;
 
@@ -97,6 +103,7 @@ public sealed class RenderLoop : IDisposable
                 _core.Update();
                 _core.Snapshot(ref display, ref peaks);
                 double hue = _core.HueShift;
+                var sceneInput = new SceneInput(_core.Level, _core.Bass, _core.KickCount, _core.KickStrength);
 
                 foreach (var w in active)
                 {
@@ -110,7 +117,7 @@ public sealed class RenderLoop : IDisposable
                     float scale = w.Dpi / 96f;
                     canvas.Begin();
                     painters[w].Draw(canvas, w.PixelWidth / scale, w.PixelHeight / scale, S, hue, display, peaks,
-                        notice, now, S.Debug ? _core : null);
+                        notice, now, S.Debug ? _core : null, sceneInput);
                     canvas.End();
                 }
             }

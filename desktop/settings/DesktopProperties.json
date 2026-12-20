@@ -1,0 +1,22 @@
+{
+  "sceneLabel": { "type": "label", "value": "━━━━━━━━  8 · SCENE  ━━━━━━━━" },
+  "sceneHelp": { "type": "label", "value": "An animated scene behind the equalizer: your own picture with rain, wind, drifting clouds, glowing lanterns and lightning on hard kicks. Put pictures into the 'scenes' folder next to the program. An optional .json file with the same name marks lanterns, sky and ground (see README)." },
+  "sceneEnabled": { "type": "checkbox", "text": "Show scene", "value": true },
+  "sceneImage": { "type": "folderDropdown", "text": "Picture (folder 'scenes')", "filter": "*.jpg|*.jpeg|*.png|*.bmp", "folder": "scenes", "base": "app", "value": "regennacht.jpg" },
+  "sceneDim": { "type": "slider", "text": "Darken picture (%)", "min": 0, "max": 90, "step": 1, "tick": 25, "value": 15 },
+  "showBars": { "type": "checkbox", "text": "Show equalizer bars over the scene", "value": true },
+  "rainLabel": { "type": "label", "value": "Rain & wind:" },
+  "rainAmount": { "type": "slider", "text": "Rain amount", "min": 0, "max": 100, "step": 1, "tick": 25, "value": 55 },
+  "rainMusic": { "type": "slider", "text": "Rain follows the music (0 = never)", "min": 0, "max": 100, "step": 1, "tick": 25, "value": 60 },
+  "wind": { "type": "slider", "text": "Wind", "min": 0, "max": 100, "step": 1, "tick": 25, "value": 25 },
+  "windMusic": { "type": "slider", "text": "Wind follows the music (0 = never)", "min": 0, "max": 100, "step": 1, "tick": 25, "value": 40 },
+  "splashes": { "type": "checkbox", "text": "Splashes on the ground", "value": true },
+  "skyLabel": { "type": "label", "value": "Sky & light:" },
+  "clouds": { "type": "checkbox", "text": "Drifting clouds", "value": true },
+  "cloudSpeed": { "type": "slider", "text": "Cloud speed", "min": 0, "max": 100, "step": 1, "tick": 25, "value": 30 },
+  "lampGlow": { "type": "slider", "text": "Lantern glow", "min": 0, "max": 100, "step": 1, "tick": 25, "value": 60 },
+  "lampFlicker": { "type": "slider", "text": "Lantern flicker", "min": 0, "max": 100, "step": 1, "tick": 25, "value": 25 },
+  "lightning": { "type": "checkbox", "text": "Lightning on hard kicks", "value": true },
+  "lightningAmount": { "type": "slider", "text": "Lightning frequency", "min": 0, "max": 100, "step": 1, "tick": 25, "value": 45 },
+  "lightningIdle": { "type": "slider", "text": "Occasional lightning without music", "min": 0, "max": 100, "step": 1, "tick": 25, "value": 10 }
+}

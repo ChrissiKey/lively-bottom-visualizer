@@ -31,6 +31,18 @@ public sealed class VisualizerCore
     private double _lastFrame;
 
     public double HueShift { get; private set; }
+
+    // Musik-Kennzahlen für die Szene
+    /// <summary>Gesamtpegel 0–1 (geglättet).</summary>
+    public double Level { get; private set; }
+    /// <summary>Bass-Pegel 0–1 (geglättet).</summary>
+    public double Bass { get; private set; }
+    /// <summary>Zählt harte Kicks hoch (Bass springt deutlich über seinen Durchschnitt).</summary>
+    public int KickCount { get; private set; }
+    /// <summary>Stärke des letzten Kicks (Verhältnis zum Durchschnitt).</summary>
+    public double KickStrength { get; private set; }
+    private double _bassAvg;
+    private double _lastKick;
     public int IdleFrames { get; private set; }
 
     // Diagnose
@@ -169,6 +181,20 @@ public sealed class VisualizerCore
                 _curTarget[i] = Math.Pow(v, gamma);
             }
 
+            // Kick-Erkennung auf den rohen Bändern ≈ 40–130 Hz
+            double bassRaw = 0;
+            int bassEnd = Math.Min(src.Length, 10);
+            for (int j = 1; j < bassEnd; j++) bassRaw = Math.Max(bassRaw, Math.Abs(src[j]));
+            if (_bassAvg <= 0) _bassAvg = bassRaw;
+            double ratio = _bassAvg > 1e-6 ? bassRaw / _bassAvg : 0;
+            if (ratio > 1.7 && bassRaw > _runningPeak * 0.3 && now - _lastKick > 220)
+            {
+                _lastKick = now;
+                KickStrength = ratio;
+                KickCount++;
+            }
+            _bassAvg = _bassAvg * 0.93 + bassRaw * 0.07;
+
             if (S.Debug)
             {
                 DebugRawMax = frameMax;
@@ -219,6 +245,16 @@ public sealed class VisualizerCore
             }
 
             HueShift = (HueShift + S.RainbowSpeed * 1.5 * dts) % 360;
+
+            // Pegel für die Szene (weich, damit Regen und Wind nicht zappeln)
+            double lvl = 0, bass = 0;
+            int nb = Math.Max(1, Display.Length / 8);
+            for (int i = 0; i < Display.Length; i++) { lvl += Display[i]; if (i < nb) bass += Display[i]; }
+            lvl = Display.Length > 0 ? lvl / Display.Length : 0;
+            bass /= nb;
+            double ks = 1 - Math.Exp(-dt / 600);
+            Level += (lvl - Level) * ks;
+            Bass += (bass - Bass) * ks;
             bool rainbowMoving = S.RainbowSpeed > 0 && (S.ColorMode == 0 || S.ColorMode == 5);
             if (motion < 0.0005 && !rainbowMoving && !S.Debug) IdleFrames++;
             else IdleFrames = 0;

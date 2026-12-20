@@ -9,6 +9,7 @@ namespace BottomVisualizer.Desktop;
 public sealed class WallpaperDefinition
 {
     public string WebDir { get; }
+    public string AppDir { get; }
     public JsonObject Properties { get; }
 
     /// <summary>Standardwerte aller Regler (ohne Überschriften und Knöpfe).</summary>
@@ -17,11 +18,27 @@ public sealed class WallpaperDefinition
     /// <summary>Knöpfe (saveSlot, loadSlot, …): werden nicht gespeichert, nur weitergereicht.</summary>
     public HashSet<string> Buttons { get; } = new();
 
-    public WallpaperDefinition(string webDir)
+    public WallpaperDefinition(string webDir, string appDir)
     {
         WebDir = webDir;
+        AppDir = appDir;
         var file = Path.Combine(webDir, "LivelyProperties.json");
         Properties = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+        // Zusätzliche Regler nur für die Desktop-Version (Szene)
+        try
+        {
+            var extra = Path.Combine(appDir, "settings", "DesktopProperties.json");
+            if (File.Exists(extra) && JsonNode.Parse(File.ReadAllText(extra)) is JsonObject ext)
+                foreach (var (key, node) in ext.ToList())
+                {
+                    ext.Remove(key);
+                    Properties[key] = node;
+                }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("DesktopProperties", ex);
+        }
         foreach (var (key, node) in Properties)
         {
             var type = node?["type"]?.GetValue<string>() ?? "";
@@ -67,13 +84,24 @@ public sealed class WallpaperDefinition
 
     public bool IsButton(string key) => Buttons.Contains(key);
 
+    /// <summary>Vollständiger Pfad zu einem folderDropdown-Wert (z. B. scenes\bild.jpg), nur innerhalb des erlaubten Ordners.</summary>
+    public string? ResolveFile(string key, string? value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Contains("..") || Path.IsPathRooted(value)) return null;
+        var node = Properties[key];
+        var baseDir = node?["base"]?.GetValue<string>() == "app" ? AppDir : WebDir;
+        var path = Path.GetFullPath(Path.Combine(baseDir, value.Replace('\\', Path.DirectorySeparatorChar)));
+        return path.StartsWith(Path.GetFullPath(baseDir), StringComparison.OrdinalIgnoreCase) && File.Exists(path) ? path : null;
+    }
+
     /// <summary>Dateien für ein folderDropdown (z. B. presets\*.json), relativ zum web-Ordner.</summary>
     public List<string> ListFolder(string key)
     {
         var node = Properties[key];
         var folder = node?["folder"]?.GetValue<string>() ?? "";
         var filter = node?["filter"]?.GetValue<string>() ?? "*.*";
-        var dir = Path.Combine(WebDir, folder);
+        var baseDir = node?["base"]?.GetValue<string>() == "app" ? AppDir : WebDir;
+        var dir = Path.Combine(baseDir, folder);
         if (folder.Contains("..") || !Directory.Exists(dir)) return new();
         return filter.Split('|')
             .SelectMany(f => Directory.GetFiles(dir, f, SearchOption.TopDirectoryOnly))

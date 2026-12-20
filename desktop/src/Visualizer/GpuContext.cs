@@ -25,6 +25,7 @@ public sealed class GpuContext : IDisposable
     public ID2D1DeviceContext Dc { get; }
     public IDCompositionDevice DComp { get; }
     public IDWriteFactory DWrite { get; }
+    public Vortice.WIC.IWICImagingFactory Wic { get; } = new();
 
     public GpuContext()
     {
@@ -56,6 +57,7 @@ public sealed class GpuContext : IDisposable
 
     public void Dispose()
     {
+        Wic.Dispose();
         DWrite.Dispose();
         DComp.Dispose();
         Dc.Dispose();

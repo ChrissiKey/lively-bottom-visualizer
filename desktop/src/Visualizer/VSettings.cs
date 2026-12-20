@@ -37,6 +37,14 @@ public sealed class VSettings
     public double PerBarGain = 40, Sharpen = 50, Contrast = 55, SmoothRise = 15, SmoothFall = 40;
     // Hintergrund
     public string BgColor = "#000000";
+    // Szene (nur Desktop-Version)
+    public bool SceneEnabled = true, ShowBars = true, Splashes = true, Clouds = true, Lightning = true;
+    public string SceneImage = "";
+    /// <summary>Vollständiger Pfad zum Szenenbild (vom Programm aufgelöst), null = keine Szene.</summary>
+    public string? SceneImagePath;
+    public bool SceneActive => SceneEnabled && SceneImagePath != null;
+    public double SceneDim = 15, RainAmount = 55, RainMusic = 60, Wind = 25, WindMusic = 40, CloudSpeed = 30;
+    public double LampGlow = 60, LampFlicker = 25, LightningAmount = 45, LightningIdle = 10;
     // Leistung / Diagnose
     public double MaxFps = 60;
     public bool Debug = false;
@@ -109,6 +117,23 @@ public sealed class VSettings
         s.SmoothFall = Math.Clamp(N("smoothFall", 40), 0, 100);
 
         s.BgColor = C("bgColor", "#000000");
+
+        s.SceneEnabled = B("sceneEnabled", true);
+        s.SceneImage = v.TryGetValue("sceneImage", out var si) && si is JsonValue sv && sv.TryGetValue(out string? img) ? img : "";
+        s.SceneDim = Math.Clamp(N("sceneDim", 15), 0, 90);
+        s.ShowBars = B("showBars", true);
+        s.RainAmount = Math.Clamp(N("rainAmount", 55), 0, 100);
+        s.RainMusic = Math.Clamp(N("rainMusic", 60), 0, 100);
+        s.Wind = Math.Clamp(N("wind", 25), 0, 100);
+        s.WindMusic = Math.Clamp(N("windMusic", 40), 0, 100);
+        s.Splashes = B("splashes", true);
+        s.Clouds = B("clouds", true);
+        s.CloudSpeed = Math.Clamp(N("cloudSpeed", 30), 0, 100);
+        s.LampGlow = Math.Clamp(N("lampGlow", 60), 0, 100);
+        s.LampFlicker = Math.Clamp(N("lampFlicker", 25), 0, 100);
+        s.Lightning = B("lightning", true);
+        s.LightningAmount = Math.Clamp(N("lightningAmount", 45), 0, 100);
+        s.LightningIdle = Math.Clamp(N("lightningIdle", 10), 0, 100);
         s.MaxFps = Math.Clamp(N("maxFps", 60), 15, 60);
         s.Debug = B("debug", false);
         return s;

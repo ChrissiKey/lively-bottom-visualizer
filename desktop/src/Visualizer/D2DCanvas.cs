@@ -23,6 +23,10 @@ public sealed class D2DCanvas : ICanvas, IDisposable
     private ID2D1SolidColorBrush? _brush;
     private readonly Dictionary<(Rgb, Rgb, float, float), ID2D1LinearGradientBrush> _gradients = new();
     private readonly Dictionary<float, IDWriteTextFormat> _fonts = new();
+    private readonly Dictionary<Rgb, ID2D1RadialGradientBrush> _glows = new();
+    private ID2D1Bitmap? _image;
+    private string _imagePath = "";
+    private bool _imageFailed;
     private IntPtr _hwnd;
     private int _w, _h;
     private float _dpi = 96;
@@ -205,6 +209,89 @@ public sealed class D2DCanvas : ICanvas, IDisposable
     {
         foreach (var b in _gradients.Values) b.Dispose();
         _gradients.Clear();
+        foreach (var b in _glows.Values) b.Dispose();
+        _glows.Clear();
+        _image?.Dispose();
+        _image = null;
+        _imagePath = "";
+    }
+
+    private ID2D1Bitmap? LoadImage(string path)
+    {
+        if (path == _imagePath && (_image != null || _imageFailed)) return _image;
+        _image?.Dispose();
+        _image = null;
+        _imagePath = path;
+        _imageFailed = false;
+        try
+        {
+            if (new FileInfo(path).Length > 64L * 1024 * 1024) throw new InvalidDataException("image too large");
+            using var decoder = _gpu.Wic.CreateDecoderFromFileName(path, FileAccess.Read, Vortice.WIC.DecodeOptions.CacheOnLoad);
+            using var frame = decoder.GetFrame(0);
+            using var converter = _gpu.Wic.CreateFormatConverter();
+            converter.Initialize(frame, Vortice.WIC.PixelFormat.Format32bppPBGRA);
+            _image = _rt!.CreateBitmapFromWicBitmap(converter, null);
+            Log.Info($"Scene image loaded: {Path.GetFileName(path)} {_image.PixelSize.Width}x{_image.PixelSize.Height}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("LoadImage", ex);
+            _imageFailed = true;
+        }
+        return _image;
+    }
+
+    public (float X, float Y, float W, float H) DrawImageCover(string path, float W, float H)
+    {
+        var img = LoadImage(path);
+        if (img == null) return (0, 0, 0, 0);
+        var size = img.Size;
+        float scale = Math.Max(W / size.Width, H / size.Height);
+        float dw = size.Width * scale, dh = size.Height * scale;
+        float x = (W - dw) / 2, y = (H - dh) / 2;
+        _rt!.DrawBitmap(img, new Vortice.RawRectF(x, y, x + dw, y + dh), 1f,
+            Vortice.Direct2D1.BitmapInterpolationMode.Linear, null);
+        return (x, y, dw, dh);
+    }
+
+    public void DrawLine(float x1, float y1, float x2, float y2, float width, Rgb color, float alpha)
+    {
+        if (alpha <= 0) return;
+        _brush!.Color = new Color4(color.R, color.G, color.B, 1);
+        _brush.Opacity = alpha;
+        _rt!.DrawLine(new Vector2(x1, y1), new Vector2(x2, y2), _brush, width);
+    }
+
+    public void FillEllipse(float cx, float cy, float rx, float ry, Rgb color, float alpha)
+    {
+        if (alpha <= 0 || rx <= 0 || ry <= 0) return;
+        _brush!.Color = new Color4(color.R, color.G, color.B, 1);
+        _brush.Opacity = alpha;
+        _rt!.FillEllipse(new Ellipse(new Vector2(cx, cy), rx, ry), _brush);
+    }
+
+    public void FillGlow(float cx, float cy, float rx, float ry, Rgb color, float alpha)
+    {
+        if (alpha <= 0 || rx <= 0 || ry <= 0) return;
+        if (!_glows.TryGetValue(color, out var brush))
+        {
+            if (_glows.Count > 64) { foreach (var b in _glows.Values) b.Dispose(); _glows.Clear(); }
+            var stops = new[]
+            {
+                new GradientStop(0, new Color4(color.R, color.G, color.B, 1)),
+                new GradientStop(0.35f, new Color4(color.R, color.G, color.B, 0.45f)),
+                new GradientStop(1, new Color4(color.R, color.G, color.B, 0)),
+            };
+            using var collection = _rt!.CreateGradientStopCollection(stops);
+            brush = _rt.CreateRadialGradientBrush(
+                new RadialGradientBrushProperties(Vector2.Zero, Vector2.Zero, 1, 1), collection);
+            _glows[color] = brush;
+        }
+        brush.Center = new Vector2(cx, cy);
+        brush.RadiusX = rx;
+        brush.RadiusY = ry;
+        brush.Opacity = alpha;
+        _rt!.FillEllipse(new Ellipse(new Vector2(cx, cy), rx, ry), brush);
     }
 
     private void ReleaseBackBuffer()

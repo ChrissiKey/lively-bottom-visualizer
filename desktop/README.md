@@ -14,7 +14,8 @@ Grafikkarte, ohne Browser im Hintergrund. Die Visualizer-Logik ist eine direkte 
 |---|---|---|
 | Zeichnen | Browser-Kern (Chromium) pro Bildschirm | Direct2D, ein Prozess für alle Bildschirme |
 | Einstellungsfenster | – | WebView2, nur solange es offen ist |
-| Speicher | mehrere hundert MB | deutlich weniger (Messwerte folgen) |
+| Speicher (gemessen, 1 Bildschirm 4K) | 200–400 MB | **≈ 89 MB** |
+| CPU (gemessen) | 0,2–8 % | **≈ 0,1 %** |
 
 ## Funktionen
 
@@ -27,6 +28,27 @@ Grafikkarte, ohne Browser im Hintergrund. Die Visualizer-Logik ist eine direkte 
 | 💾 **Sicherung** | Drei Speicherplätze (Gruppe 6), Presets, Export und Import als Datei, automatische Sicherung bei jedem Schließen des Einstellungsfensters (die letzten 20). |
 | 🔊 **Audio** | Systemton direkt abgreifen, Audiogerät wählbar, Gerätewechsel wird erkannt. Feinere Bass-Auflösung als in Lively (≈ 12 Hz). Töne unter 30 Hz (z. B. Wachhalte-Töne für Lautsprecher) landen im untersten Band, das standardmäßig ausgeblendet ist. |
 | 🚀 **Autostart** | *Mit Windows starten* per Häkchen im Tray-Menü. |
+| 🌧️ **Szene** | Eigenes Bild als Kulisse mit Regen in zwei Ebenen, Wind, Spritzern, ziehenden Wolken, Laternenschein, schimmernden Spiegelungen und **Blitzen bei harten Kicks**. Regen und Wind werden mit der Musik stärker. Gruppe 8 im Einstellungsfenster. |
+| 🛡️ **Wächter** | Hängt das Zeichnen oder die Oberfläche länger als 20–30 Sekunden oder stürzt das Programm ab, startet es sich selbst neu. |
+
+## Eigene Szene
+
+Bild (JPG/PNG) in den Ordner `scenes` neben `BottomVisualizer.exe` legen und in Gruppe 8 auswählen.
+Eine Datei mit gleichem Namen und Endung `.json` beschreibt, wo im Bild Laternen, Himmel und Boden liegen
+(alle Werte relativ zum Bild, 0 = links/oben, 1 = rechts/unten):
+
+```json
+{
+  "lamps": [ { "x": 0.376, "y": 0.295, "r": 0.11, "color": "#ffb347" } ],
+  "sky": { "x0": 0.33, "y0": 0.0, "x1": 0.82, "y1": 0.28 },
+  "ground": 0.70,
+  "reflections": [ { "x": 0.50, "y0": 0.72, "y1": 1.0, "w": 0.035, "color": "#ffb347" } ]
+}
+```
+
+`lamps` = leuchtende Laternen, `sky` = Bereich für Wolken und Blitze, `ground` = ab hier spritzt der Regen,
+`reflections` = schimmernde Lichtstreifen auf nassem Boden. Ohne `.json` gibt es Regen, Wolken im oberen
+Drittel und Blitze, aber keinen Laternenschein.
 
 ## Installation
 

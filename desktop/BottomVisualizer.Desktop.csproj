@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>BottomVisualizer</AssemblyName>
     <RootNamespace>BottomVisualizer.Desktop</RootNamespace>
-    <Version>0.2.1</Version>
+    <Version>0.3.0</Version>
     <Product>Bottom Visualizer Desktop</Product>
     <Company>ChrissiKey</Company>
     <Copyright>MIT License</Copyright>
@@ -37,6 +37,12 @@
     <!-- Der Visualizer selbst: unverändert aus dem Ordner wallpaper -->
     <Content Include="..\wallpaper\**\*" Exclude="..\wallpaper\README.md;..\wallpaper\thumbnail.jpg">
       <Link>web\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <!-- Szenen (Bilder + Beschreibung) -->
+    <Content Include="scenes\**\*">
+      <Link>scenes\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>

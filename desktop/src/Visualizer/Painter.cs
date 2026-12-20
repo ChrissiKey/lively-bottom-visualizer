@@ -28,6 +28,12 @@ public interface ICanvas
     /// <summary>Alles danach Gezeichnete an der waagerechten Linie y spiegeln, bis ResetMirror.</summary>
     void SetMirror(float y);
     void ResetMirror();
+    /// <summary>Bild so zeichnen, dass es die Fläche füllt (wie CSS "cover"). Gibt die Bildfläche zurück (x, y, w, h).</summary>
+    (float X, float Y, float W, float H) DrawImageCover(string path, float W, float H);
+    void DrawLine(float x1, float y1, float x2, float y2, float width, Rgb color, float alpha);
+    void FillEllipse(float cx, float cy, float rx, float ry, Rgb color, float alpha);
+    /// <summary>Weicher runder Lichtschein: innen alpha, nach außen auf 0.</summary>
+    void FillGlow(float cx, float cy, float rx, float ry, Rgb color, float alpha);
 }
 
 /// <summary>Kurze Meldung oben auf dem Bildschirm (z. B. „Einstellungen gesichert“).</summary>
@@ -62,11 +68,27 @@ public sealed class Painter
     private Rgb[] _glow = Array.Empty<Rgb>();
     private Rgb[] _peak = Array.Empty<Rgb>();
     private string _cacheKey = "";
+    private readonly Scene _scene = new();
 
     public void Draw(ICanvas c, float W, float H, VSettings S, double hueShift, double[] display, double[] peaks,
-        (string Text, double Until) notice, double now, VisualizerCore? debugCore)
+        (string Text, double Until) notice, double now, VisualizerCore? debugCore, SceneInput scene = default)
     {
         c.Clear(Rgb.FromHex(S.BgColor));
+        bool sceneOn = S.SceneActive;
+        if (sceneOn)
+        {
+            _scene.Update(S, scene, W, H, now);
+            _scene.DrawBack(c, S, S.SceneImagePath!, W, H);
+        }
+        if (!sceneOn || S.ShowBars) DrawAllBars(c, W, H, S, hueShift, display, peaks);
+        if (sceneOn) _scene.DrawFront(c, W, H);
+
+        DrawNotice(c, W, H, notice, now);
+        if (S.Debug && debugCore != null) DrawDebug(c, H, S, debugCore);
+    }
+
+    private void DrawAllBars(ICanvas c, float W, float H, VSettings S, double hueShift, double[] display, double[] peaks)
+    {
         float baseY = H - H * (float)S.BottomOffset / 100;
         float maxH = H * (float)S.BarHeight / 100;
 
@@ -83,9 +105,6 @@ public sealed class Painter
         }
 
         DrawBars(c, W, H, S, hueShift, display, peaks, baseY, maxH, (float)S.BarOpacity / 100, S.Glow > 0, true);
-
-        DrawNotice(c, W, H, notice, now);
-        if (S.Debug && debugCore != null) DrawDebug(c, H, S, debugCore);
     }
 
     private void DrawBars(ICanvas c, float W, float H, VSettings S, double hueShift, double[] display, double[] peaks,

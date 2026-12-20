@@ -200,12 +200,18 @@ async function init(data) {
     if (confirm(T[lang].confirm)) send({ reset: true })
   }
   props = await (await fetch("../web/LivelyProperties.json", { cache: "no-store" })).json()
+  // Zusätzliche Regler der Desktop-Version (Szene)
+  try {
+    Object.assign(props, await (await fetch("DesktopProperties.json", { cache: "no-store" })).json())
+  } catch (e) {}
   loc = {}
   if (lang === "de") {
-    try {
-      const l = await (await fetch("../web/LivelyProperties.loc.json", { cache: "no-store" })).json()
-      loc = (l.Languages && l.Languages.de) || {}
-    } catch (e) {}
+    for (const f of ["../web/LivelyProperties.loc.json", "DesktopProperties.loc.json"]) {
+      try {
+        const l = await (await fetch(f, { cache: "no-store" })).json()
+        Object.assign(loc, (l.Languages && l.Languages.de) || {})
+      } catch (e) {}
+    }
   }
   build()
 }

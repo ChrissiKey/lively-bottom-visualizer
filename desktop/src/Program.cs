@@ -9,6 +9,12 @@ internal static class Program
     {
         // Nur eine Instanz gleichzeitig
         using var mutex = new Mutex(true, @"Local\BottomVisualizer.Desktop", out bool first);
+        if (!first && Environment.GetCommandLineArgs().Contains("--restarted"))
+        {
+            // Neustart durch den Wächter: warten, bis die alte Instanz beendet ist
+            try { first = mutex.WaitOne(15000); }
+            catch (AbandonedMutexException) { first = true; }
+        }
         if (!first)
         {
             MessageBox.Show(L.T("Bottom Visualizer läuft bereits. Das Symbol findest du im Infobereich der Taskleiste.",
@@ -21,7 +27,11 @@ internal static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.ThreadException += (_, e) => Log.Error("UI", e.Exception);
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error("Unhandled", e.ExceptionObject as Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            Log.Error("Unhandled", e.ExceptionObject as Exception);
+            if (e.IsTerminating) Watchdog.Restart("crash");
+        };
 
         try
         {
