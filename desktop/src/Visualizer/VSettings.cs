@@ -39,8 +39,8 @@ public sealed class VSettings
     public string BgColor = "#000000";
     // Szene (nur Desktop-Version)
     public int VisualStyle = 0; // 0 = Equalizer, 1 = Regen-Szene
-    public bool Splashes = true, Clouds = true, Lightning = true, ScreenDrops = true;
-    public double ScreenDropAmount = 30, SwayAmount = 50;
+    public bool Splashes = true, Clouds = true, Lightning = true;
+    public double SwayAmount = 50;
     public string SceneImage = "";
     /// <summary>Vollständiger Pfad zum Szenenbild (vom Programm aufgelöst), null = keine Szene.</summary>
     public string? SceneImagePath;
@@ -128,8 +128,6 @@ public sealed class VSettings
         s.Wind = Math.Clamp(N("wind", 25), 0, 100);
         s.WindMusic = Math.Clamp(N("windMusic", 40), 0, 100);
         s.Splashes = B("splashes", true);
-        s.ScreenDrops = B("screenDrops", true);
-        s.ScreenDropAmount = Math.Clamp(N("screenDropAmount", 30), 0, 100);
         s.SwayAmount = Math.Clamp(N("swayAmount", 50), 0, 100);
         s.Clouds = B("clouds", true);
         s.CloudSpeed = Math.Clamp(N("cloudSpeed", 30), 0, 100);

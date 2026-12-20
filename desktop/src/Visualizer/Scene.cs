@@ -32,6 +32,21 @@ public sealed class SceneConfig
     /// <summary>Hinterer Bereich (Wald und Himmel), in dem Blitze einschlagen und leuchten.</summary>
     public RelRect Back = new(0, 0, 1, 0.45f);
     public float Ground = 0.75f;
+    /// <summary>Begehbare Fläche (z. B. das Pflaster der Gasse) als Vieleck. Nur hier spritzt der Regen.</summary>
+    public List<(float X, float Y)> Street { get; } = new();
+
+    /// <summary>Liegt der Punkt (relativ zum Bild) auf der Straße? Ohne Straße gilt der ganze Boden.</summary>
+    public bool OnStreet(float x, float y)
+    {
+        if (Street.Count < 3) return y >= Ground;
+        bool inside = false;
+        for (int i = 0, j = Street.Count - 1; i < Street.Count; j = i++)
+        {
+            var a = Street[i]; var b = Street[j];
+            if ((a.Y > y) != (b.Y > y) && x < (b.X - a.X) * (y - a.Y) / (b.Y - a.Y + 1e-9f) + a.X) inside = !inside;
+        }
+        return inside;
+    }
 
     public static SceneConfig Load(string imagePath)
     {
@@ -62,6 +77,10 @@ public sealed class SceneConfig
             cfg.Sky = R(o["sky"], cfg.Sky);
             cfg.Back = R(o["back"], new RelRect(cfg.Sky.X0, cfg.Sky.Y0, cfg.Sky.X1, Math.Min(1, cfg.Sky.Y1 + 0.2f)));
             cfg.Ground = F(o["ground"], 0.75f);
+            if (o["street"] is JsonArray street)
+                foreach (var pt in street.Take(32))
+                    if (pt is JsonArray xy && xy.Count == 2) cfg.Street.Add((F(xy[0], 0), F(xy[1], 1)));
+            if (cfg.Street.Count >= 3) cfg.Ground = Math.Min(cfg.Ground, cfg.Street.Min(p => p.Y));
         }
         catch (Exception ex)
         {
@@ -72,8 +91,8 @@ public sealed class SceneConfig
 }
 
 /// <summary>
-/// Regennacht über einem eigenen Bild: Regen in zwei Ebenen mit Wind, der auf dem
-/// Boden aufschlägt, Tropfen auf der „Scheibe“, ziehende Wolken, Laternenschein,
+/// Regennacht über einem eigenen Bild: Regen in zwei Ebenen mit Wind, der auf der
+/// Straße aufschlägt, ziehende Wolken, Laternenschein,
 /// Laterne und Bäume im Wind, schimmernde Spiegelungen und Blitze bei harten
 /// Kicks hinten über Wald und Himmel. Ein Objekt pro Bildschirm.
 /// Koordinaten in geräteunabhängigen Pixeln.
@@ -83,13 +102,11 @@ public sealed class Scene
     private struct Drop { public float X, Y, Len, Speed, LandY; public bool Near; }
     private struct Splash { public float X, Y, Age, Size; }
     private struct Cloud { public float X, Y, Size, Speed, Shade; public bool Light; }
-    private struct GlassDrop { public float X, Y, R, StartY, Wait, Vy, Age; }
 
     private readonly Random _rnd = new();
     private readonly List<Drop> _drops = new();
     private readonly List<Splash> _splashes = new();
     private readonly List<Cloud> _clouds = new();
-    private readonly List<GlassDrop> _glass = new();
     private readonly List<(float X, float Y)> _bolt = new();
     private readonly List<(float X1, float Y1, float X2, float Y2)> _branches = new();
     private SceneConfig _cfg = new();
@@ -101,7 +118,6 @@ public sealed class Scene
     private double _lastLightning = -99;
     private double _time;
     private float _windNow;
-    private double _glassSpawn;
     private float _imgX, _imgY, _imgW = 1, _imgH = 1;
 
     private static readonly Rgb RainColor = new(0.78f, 0.84f, 0.95f);
@@ -137,16 +153,29 @@ public sealed class Scene
             d.Y += d.Speed * (float)dt;
             if (d.Y >= d.LandY)
             {
-                // Aufschlag am Boden: Spritzer, dann oben neu starten
-                if (S.Splashes && _splashes.Count < 500 && d.LandY < H)
+                float rx = (d.X - _imgX) / _imgW, ry = (d.LandY - _imgY) / _imgH;
+                if (_cfg.OnStreet(rx, ry))
                 {
-                    float depth = Math.Clamp((d.LandY - IY(_cfg.Ground)) / Math.Max(1, H - IY(_cfg.Ground)), 0, 1);
-                    _splashes.Add(new Splash
+                    // Aufschlag auf dem Pflaster: Spritzer, dann oben neu starten
+                    if (S.Splashes && _splashes.Count < 500 && d.LandY < H)
                     {
-                        X = d.X, Y = d.LandY, Age = 0,
-                        Size = (float)(1.2 + depth * 4 + _rnd.NextDouble() * 1.5) * u,
-                    });
+                        float depth = Math.Clamp((d.LandY - IY(_cfg.Ground)) / Math.Max(1, H - IY(_cfg.Ground)), 0, 1);
+                        _splashes.Add(new Splash
+                        {
+                            X = d.X, Y = d.LandY, Age = 0,
+                            Size = (float)(1.2 + depth * 4 + _rnd.NextDouble() * 1.5) * u,
+                        });
+                    }
+                    d = NewDrop(W, H, u, false);
                 }
+                else
+                {
+                    // Neben der Gasse: fällt hinter Pflanzen/Dächer, ohne Spritzer
+                    d.LandY = float.MaxValue;
+                }
+            }
+            else if (d.Y - d.Len > H)
+            {
                 d = NewDrop(W, H, u, false);
             }
             else if (d.X < -200 * u || d.X > W + 200 * u)
@@ -161,38 +190,6 @@ public sealed class Scene
             s.Age += (float)dt;
             if (s.Age > 0.28f) _splashes.RemoveAt(i);
             else _splashes[i] = s;
-        }
-
-        // Tropfen auf der Scheibe: bleiben kurz hängen, laufen dann herunter
-        if (S.ScreenDrops && S.ScreenDropAmount > 0)
-        {
-            _glassSpawn += dt * S.ScreenDropAmount / 100 * 2.5 * (0.6 + intensity);
-            while (_glassSpawn > 1 && _glass.Count < 120)
-            {
-                _glassSpawn -= 1;
-                float r = (float)(4 + Math.Pow(_rnd.NextDouble(), 2) * 10) * u;
-                float y = (float)(_rnd.NextDouble() * H * 0.85);
-                _glass.Add(new GlassDrop
-                {
-                    X = (float)(_rnd.NextDouble() * W), Y = y, StartY = y, R = r,
-                    Wait = (float)(0.5 + _rnd.NextDouble() * 4), Vy = 0, Age = 0,
-                });
-            }
-            if (_glassSpawn > 1) _glassSpawn = 1;
-        }
-        for (int i = _glass.Count - 1; i >= 0; i--)
-        {
-            var g = _glass[i];
-            g.Age += (float)dt;
-            if (g.Age > g.Wait)
-            {
-                // größere Tropfen laufen schneller, ruckeln leicht
-                g.Vy = Math.Min(g.Vy + (float)dt * g.R * 40, g.R * 60);
-                g.Y += g.Vy * (float)dt * (float)(0.6 + 0.4 * Math.Abs(Math.Sin(_time * 3 + g.X)));
-                g.X += (float)(Math.Sin(_time * 2 + g.StartY) * 4 * dt) * u;
-            }
-            if (g.Y - g.R > H || g.Age > 30) _glass.RemoveAt(i);
-            else _glass[i] = g;
         }
 
         // Wolken
@@ -384,7 +381,7 @@ public sealed class Scene
         DrawDrops(c, u, false);
     }
 
-    /// <summary>Vordergrund: naher Regen, Spritzer, Tropfen auf der Scheibe.</summary>
+    /// <summary>Vordergrund: naher Regen und Spritzer.</summary>
     public void DrawFront(ICanvas c, VSettings S, float W, float H)
     {
         float u = Math.Max(0.5f, H / 1080f);
@@ -401,19 +398,6 @@ public sealed class Scene
                 c.FillEllipse(s.X + s.Size * 0.7f, s.Y - h * 0.8f, s.Size * 0.15f, s.Size * 0.15f, RainColor, 0.5f * (1 - t * 2));
             }
         }
-        if (!S.ScreenDrops) return;
-        foreach (var g in _glass)
-        {
-            float fadeIn = Math.Min(1, g.Age * 4);
-            // Spur des herunterlaufenden Tropfens
-            if (g.Y - g.StartY > g.R)
-                c.DrawLine(g.X, g.StartY, g.X, g.Y - g.R * 0.5f, g.R * 0.5f, RainColor, 0.10f * fadeIn);
-            // Tropfen: dunkler Rand unten, heller Körper, heller Saum unten, Glanzpunkt oben links
-            c.FillEllipse(g.X, g.Y + g.R * 0.2f, g.R * 1.1f, g.R * 1.2f, new Rgb(0, 0, 0), 0.30f * fadeIn);
-            c.FillEllipse(g.X, g.Y, g.R, g.R * 1.1f, new Rgb(0.70f, 0.78f, 0.92f), 0.22f * fadeIn);
-            c.FillEllipse(g.X, g.Y + g.R * 0.55f, g.R * 0.6f, g.R * 0.3f, new Rgb(0.9f, 0.93f, 1f), 0.25f * fadeIn);
-            c.FillEllipse(g.X - g.R * 0.35f, g.Y - g.R * 0.45f, g.R * 0.3f, g.R * 0.24f, new Rgb(1, 1, 1), 0.8f * fadeIn);
-        }
     }
 
     private void DrawDrops(ICanvas c, float u, bool near)
@@ -424,7 +408,7 @@ public sealed class Scene
         {
             if (d.Near != near) continue;
             float dx = _windNow * 0.45f * d.Len;
-            float y = Math.Min(d.Y, d.LandY);
+            float y = d.LandY == float.MaxValue ? d.Y : Math.Min(d.Y, d.LandY);
             c.DrawLine(d.X, y, d.X - dx, y - d.Len, width, RainColor, alpha);
         }
     }

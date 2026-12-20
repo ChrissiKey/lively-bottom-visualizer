@@ -76,22 +76,8 @@
   },
   "splashes": {
     "type": "checkbox",
-    "text": "Splashes on the ground",
+    "text": "Splashes on the street",
     "value": true
-  },
-  "screenDrops": {
-    "type": "checkbox",
-    "text": "Drops running down the screen",
-    "value": true
-  },
-  "screenDropAmount": {
-    "type": "slider",
-    "text": "Drops on the screen: amount",
-    "min": 0,
-    "max": 100,
-    "step": 1,
-    "tick": 25,
-    "value": 30
   },
   "swayAmount": {
     "type": "slider",

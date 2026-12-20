@@ -37,13 +37,7 @@
         "text": "Wind folgt der Musik (0 = nie)"
       },
       "splashes": {
-        "text": "Spritzer am Boden"
-      },
-      "screenDrops": {
-        "text": "Tropfen laufen über den Bildschirm"
-      },
-      "screenDropAmount": {
-        "text": "Tropfen auf dem Bildschirm: Menge"
+        "text": "Spritzer auf dem Pflaster"
       },
       "swayAmount": {
         "text": "Wind bewegt Laterne und Bäume"
