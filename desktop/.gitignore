@@ -1,7 +1,3 @@
 bin/
 obj/
 *.user
-# Szenenbilder nur lokal, bis die Nutzungsrechte geklärt sind
-scenes/*.jpg
-scenes/*.jpeg
-scenes/*.png
