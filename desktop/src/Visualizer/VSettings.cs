@@ -38,11 +38,12 @@ public sealed class VSettings
     // Hintergrund
     public string BgColor = "#000000";
     // Szene (nur Desktop-Version)
-    public bool SceneEnabled = true, ShowBars = true, Splashes = true, Clouds = true, Lightning = true;
+    public int VisualStyle = 0; // 0 = Equalizer, 1 = Regen-Szene
+    public bool Splashes = true, Clouds = true, Lightning = true;
     public string SceneImage = "";
     /// <summary>Vollständiger Pfad zum Szenenbild (vom Programm aufgelöst), null = keine Szene.</summary>
     public string? SceneImagePath;
-    public bool SceneActive => SceneEnabled && SceneImagePath != null;
+    public bool SceneActive => VisualStyle == 1 && SceneImagePath != null;
     public double SceneDim = 15, RainAmount = 55, RainMusic = 60, Wind = 25, WindMusic = 40, CloudSpeed = 30;
     public double LampGlow = 60, LampFlicker = 25, LightningAmount = 45, LightningIdle = 10;
     // Leistung / Diagnose
@@ -118,10 +119,9 @@ public sealed class VSettings
 
         s.BgColor = C("bgColor", "#000000");
 
-        s.SceneEnabled = B("sceneEnabled", true);
+        s.VisualStyle = (int)Math.Clamp(Math.Round(N("visualStyle", 0)), 0, 1);
         s.SceneImage = v.TryGetValue("sceneImage", out var si) && si is JsonValue sv && sv.TryGetValue(out string? img) ? img : "";
         s.SceneDim = Math.Clamp(N("sceneDim", 15), 0, 90);
-        s.ShowBars = B("showBars", true);
         s.RainAmount = Math.Clamp(N("rainAmount", 55), 0, 100);
         s.RainMusic = Math.Clamp(N("rainMusic", 60), 0, 100);
         s.Wind = Math.Clamp(N("wind", 25), 0, 100);

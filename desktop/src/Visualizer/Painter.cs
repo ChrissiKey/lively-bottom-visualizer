@@ -80,7 +80,7 @@ public sealed class Painter
             _scene.Update(S, scene, W, H, now);
             _scene.DrawBack(c, S, S.SceneImagePath!, W, H);
         }
-        if (!sceneOn || S.ShowBars) DrawAllBars(c, W, H, S, hueShift, display, peaks);
+        else DrawAllBars(c, W, H, S, hueShift, display, peaks); // eigener Stil: Balken ODER Szene
         if (sceneOn) _scene.DrawFront(c, W, H);
 
         DrawNotice(c, W, H, notice, now);

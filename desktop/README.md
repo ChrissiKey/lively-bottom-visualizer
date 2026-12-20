@@ -28,12 +28,13 @@ Grafikkarte, ohne Browser im Hintergrund. Die Visualizer-Logik ist eine direkte 
 | 💾 **Sicherung** | Drei Speicherplätze (Gruppe 6), Presets, Export und Import als Datei, automatische Sicherung bei jedem Schließen des Einstellungsfensters (die letzten 20). |
 | 🔊 **Audio** | Systemton direkt abgreifen, Audiogerät wählbar, Gerätewechsel wird erkannt. Feinere Bass-Auflösung als in Lively (≈ 12 Hz). Töne unter 30 Hz (z. B. Wachhalte-Töne für Lautsprecher) landen im untersten Band, das standardmäßig ausgeblendet ist. |
 | 🚀 **Autostart** | *Mit Windows starten* per Häkchen im Tray-Menü. |
-| 🌧️ **Szene** | Eigenes Bild als Kulisse mit Regen in zwei Ebenen, Wind, Spritzern, ziehenden Wolken, Laternenschein, schimmernden Spiegelungen und **Blitzen bei harten Kicks**. Regen und Wind werden mit der Musik stärker. Gruppe 8 im Einstellungsfenster. |
+| 🌧️ **Regen-Szene** | Eigener Stil statt der Balken: dein Bild als Kulisse mit Regen in zwei Ebenen, Wind, Spritzern, ziehenden Wolken, Laternenschein, schimmernden Spiegelungen und **Blitzen bei harten Kicks**. Regen und Wind werden mit der Musik stärker. Umschalten über *Darstellung* im Tray-Menü oder in Gruppe 8. |
 | 🛡️ **Wächter** | Hängt das Zeichnen oder die Oberfläche länger als 20–30 Sekunden oder stürzt das Programm ab, startet es sich selbst neu. |
 
 ## Eigene Szene
 
-Bild (JPG/PNG) in den Ordner `scenes` neben `BottomVisualizer.exe` legen und in Gruppe 8 auswählen.
+*Darstellung* auf *Regen-Szene* stellen (Tray-Menü oder Gruppe 8). Mitgeliefert ist `regennacht.jpg`.
+Eigene Bilder (JPG/PNG) in den Ordner `scenes` neben `BottomVisualizer.exe` legen und in Gruppe 8 auswählen.
 Eine Datei mit gleichem Namen und Endung `.json` beschreibt, wo im Bild Laternen, Himmel und Boden liegen
 (alle Werte relativ zum Bild, 0 = links/oben, 1 = rechts/unten):
 

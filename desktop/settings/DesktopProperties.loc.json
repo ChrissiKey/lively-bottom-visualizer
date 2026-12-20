@@ -1,26 +1,68 @@
 {
   "Languages": {
     "de": {
-      "sceneLabel": { "value": "━━━━━━━━  8 · SZENE  ━━━━━━━━" },
-      "sceneHelp": { "value": "Eine animierte Szene hinter dem Equalizer: dein eigenes Bild mit Regen, Wind, ziehenden Wolken, leuchtenden Laternen und Blitzen bei harten Kicks. Bilder in den Ordner 'scenes' neben dem Programm legen. Eine optionale .json-Datei mit gleichem Namen markiert Laternen, Himmel und Boden (siehe README)." },
-      "sceneEnabled": { "text": "Szene anzeigen" },
-      "sceneImage": { "text": "Bild (Ordner 'scenes')" },
-      "sceneDim": { "text": "Bild abdunkeln (%)" },
-      "showBars": { "text": "Equalizer-Balken über der Szene anzeigen" },
-      "rainLabel": { "value": "Regen & Wind:" },
-      "rainAmount": { "text": "Regenmenge" },
-      "rainMusic": { "text": "Regen folgt der Musik (0 = nie)" },
-      "wind": { "text": "Wind" },
-      "windMusic": { "text": "Wind folgt der Musik (0 = nie)" },
-      "splashes": { "text": "Spritzer am Boden" },
-      "skyLabel": { "value": "Himmel & Licht:" },
-      "clouds": { "text": "Ziehende Wolken" },
-      "cloudSpeed": { "text": "Wolkengeschwindigkeit" },
-      "lampGlow": { "text": "Laternenschein" },
-      "lampFlicker": { "text": "Laternen flackern" },
-      "lightning": { "text": "Blitze bei harten Kicks" },
-      "lightningAmount": { "text": "Blitzhäufigkeit" },
-      "lightningIdle": { "text": "Gelegentliche Blitze ohne Musik" }
+      "sceneLabel": {
+        "value": "━━━━━━━━  8 · SZENE  ━━━━━━━━"
+      },
+      "visualStyle": {
+        "text": "Darstellung",
+        "help": "Equalizer = LED-Balken (Gruppen 1–7). Regen-Szene = dein eigenes Bild mit Regen, Wind, Wolken, Laternen und Blitzen bei harten Kicks.",
+        "items": [
+          "Equalizer (Balken)",
+          "Regen-Szene"
+        ]
+      },
+      "sceneHelp": {
+        "value": "Die Regen-Szene ist ein eigener Stil: dein eigenes Bild mit Regen, Wind, ziehenden Wolken, leuchtenden Laternen und Blitzen bei harten Kicks. Oben unter 'Darstellung' auswählen. Bilder in den Ordner 'scenes' neben dem Programm legen; eine optionale .json-Datei mit gleichem Namen markiert Laternen, Himmel und Boden (siehe README)."
+      },
+      "sceneImage": {
+        "text": "Bild (Ordner 'scenes')"
+      },
+      "sceneDim": {
+        "text": "Bild abdunkeln (%)"
+      },
+      "rainLabel": {
+        "value": "Regen & Wind:"
+      },
+      "rainAmount": {
+        "text": "Regenmenge"
+      },
+      "rainMusic": {
+        "text": "Regen folgt der Musik (0 = nie)"
+      },
+      "wind": {
+        "text": "Wind"
+      },
+      "windMusic": {
+        "text": "Wind folgt der Musik (0 = nie)"
+      },
+      "splashes": {
+        "text": "Spritzer am Boden"
+      },
+      "skyLabel": {
+        "value": "Himmel & Licht:"
+      },
+      "clouds": {
+        "text": "Ziehende Wolken"
+      },
+      "cloudSpeed": {
+        "text": "Wolkengeschwindigkeit"
+      },
+      "lampGlow": {
+        "text": "Laternenschein"
+      },
+      "lampFlicker": {
+        "text": "Laternen flackern"
+      },
+      "lightning": {
+        "text": "Blitze bei harten Kicks"
+      },
+      "lightningAmount": {
+        "text": "Blitzhäufigkeit"
+      },
+      "lightningIdle": {
+        "text": "Gelegentliche Blitze ohne Musik"
+      }
     }
   }
 }

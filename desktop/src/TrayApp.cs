@@ -196,7 +196,7 @@ public sealed class TrayApp : ApplicationContext
     private VSettings BuildVSettings()
     {
         var s = VSettings.From(Settings.Values, ++_settingsVersion);
-        s.SceneImagePath = s.SceneEnabled ? Definition.ResolveFile("sceneImage", s.SceneImage) : null;
+        s.SceneImagePath = s.VisualStyle == 1 ? Definition.ResolveFile("sceneImage", s.SceneImage) : null;
         return s;
     }
 
@@ -371,6 +371,12 @@ public sealed class TrayApp : ApplicationContext
         settings.Font = new Font(settings.Font, FontStyle.Bold);
         m.Items.Add(settings);
 
+        var style = Settings.Values.TryGetValue("visualStyle", out var vs) && vs is JsonValue vsv && vsv.TryGetValue(out double vsd) ? (int)vsd : 0;
+        var styleMenu = new ToolStripMenuItem(L.T("Darstellung", "Style"));
+        styleMenu.DropDownItems.Add(Radio(L.T("Equalizer (Balken)", "Equalizer (bars)"), style == 0, () => SetStyle(0)));
+        styleMenu.DropDownItems.Add(Radio(L.T("Regen-Szene", "Rain scene"), style == 1, () => SetStyle(1)));
+        m.Items.Add(styleMenu);
+
         m.Items.Add(new ToolStripMenuItem(_manualPause ? L.T("Fortsetzen", "Resume") : L.T("Pausieren", "Pause"), null,
             (_, _) => { _manualPause = !_manualPause; ApplyPauseState(); }));
 
@@ -430,6 +436,14 @@ public sealed class TrayApp : ApplicationContext
 
     private static ToolStripMenuItem Radio(string text, bool on, Action click) =>
         new(text, null, (_, _) => click()) { Checked = on };
+
+    private void SetStyle(int style)
+    {
+        SetValue("visualStyle", JsonValue.Create(style));
+        _settingsWindow?.RefreshValues();
+        if (style == 1 && _core.S.SceneImagePath == null)
+            ShowNotice("Kein Szenenbild gefunden (Ordner scenes)", "No scene picture found (folder scenes)");
+    }
 
     private void SetDisplayMode(DisplayMode mode)
     {
