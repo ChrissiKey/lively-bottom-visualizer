@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>BottomVisualizer</AssemblyName>
     <RootNamespace>BottomVisualizer.Desktop</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>Bottom Visualizer Desktop</Product>
     <Company>ChrissiKey</Company>
     <Copyright>MIT License</Copyright>
@@ -23,6 +23,7 @@
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="Vortice.Direct2D1" Version="3.9.0" />
   </ItemGroup>
 
   <ItemGroup>

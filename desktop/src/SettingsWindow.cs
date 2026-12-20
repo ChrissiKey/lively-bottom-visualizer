@@ -11,6 +11,8 @@ namespace BottomVisualizer.Desktop;
 /// </summary>
 public sealed class SettingsWindow : Form
 {
+    private const string Host = "bottomvisualizer.local";
+
     private readonly WebView2 _web;
     private readonly CoreWebView2Environment _env;
     private readonly string _appDir;
@@ -41,15 +43,15 @@ public sealed class SettingsWindow : Form
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.IsZoomControlEnabled = false;
-            core.SetVirtualHostNameToFolderMapping(WallpaperWindow.Host, _appDir, CoreWebView2HostResourceAccessKind.Deny);
+            core.SetVirtualHostNameToFolderMapping(Host, _appDir, CoreWebView2HostResourceAccessKind.Deny);
             core.NavigationStarting += (_, a) =>
             {
-                if (!a.Uri.StartsWith($"https://{WallpaperWindow.Host}/", StringComparison.OrdinalIgnoreCase)) a.Cancel = true;
+                if (!a.Uri.StartsWith($"https://{Host}/", StringComparison.OrdinalIgnoreCase)) a.Cancel = true;
             };
             core.NewWindowRequested += (_, a) => a.Handled = true;
             core.WebMessageReceived += OnMessage;
             core.NavigationCompleted += (_, _) => SendInit();
-            core.Navigate($"https://{WallpaperWindow.Host}/settings/index.html");
+            core.Navigate($"https://{Host}/settings/index.html");
         }
         catch (Exception ex)
         {
@@ -57,8 +59,12 @@ public sealed class SettingsWindow : Form
         }
     }
 
+    /// <summary>Werte neu anzeigen (z. B. nach Laden eines Speicherplatzes).</summary>
+    public void RefreshValues() => SendInit();
+
     private void SendInit()
     {
+        if (_web.CoreWebView2 == null) return;
         var def = _app.Definition;
         var files = new JsonObject();
         foreach (var (key, node) in def.Properties)
@@ -76,6 +82,7 @@ public sealed class SettingsWindow : Form
                 ["values"] = values,
                 ["files"] = files,
                 ["version"] = Application.ProductVersion,
+                ["hidden"] = new JsonArray(TrayApp.HiddenKeys.Select(k => (JsonNode)JsonValue.Create(k)!).ToArray()),
             },
         };
         _web.CoreWebView2?.PostWebMessageAsJson(msg.ToJsonString());

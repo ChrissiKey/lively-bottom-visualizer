@@ -13,6 +13,7 @@ let props = null
 let loc = {}
 let values = {}
 let files = {}
+let hidden = new Set()
 let savedTimer = 0
 
 function send(msg) {
@@ -156,6 +157,7 @@ function build() {
   }
 
   for (const [key, def] of Object.entries(props)) {
+    if (hidden.has(key)) continue
     if (def.type === "label") {
       const v = String(text(key, "value") || "")
       if (v.includes("━")) {
@@ -189,6 +191,7 @@ async function init(data) {
   lang = data.lang === "de" ? "de" : "en"
   values = data.values || {}
   files = data.files || {}
+  hidden = new Set(data.hidden || [])
   document.documentElement.lang = lang
   document.getElementById("version").textContent = data.version ? "v" + data.version : ""
   const reset = document.getElementById("reset")

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Win32;
+using BottomVisualizer.Desktop.Visualizer;
 
 namespace BottomVisualizer.Desktop;
 
@@ -22,7 +23,11 @@ public sealed class TrayApp : ApplicationContext
     private readonly string _appDir = AppContext.BaseDirectory;
     private readonly NotifyIcon _tray;
     private readonly AudioEngine _audio = new();
-    private readonly List<WallpaperWindow> _windows = new();
+    private readonly List<DesktopWindow> _windows = new();
+    private readonly VisualizerCore _core = new();
+    private readonly Notice _notice = new();
+    private readonly RenderLoop _loop;
+    private long _settingsVersion;
     private readonly System.Windows.Forms.Timer _fullscreenTimer = new() { Interval = 1000 };
     private readonly System.Windows.Forms.Timer _saveTimer = new() { Interval = 800 };
     private readonly SynchronizationContext _ui;
@@ -52,7 +57,9 @@ public sealed class TrayApp : ApplicationContext
         _tray.DoubleClick += (_, _) => OpenSettings();
         BuildMenu();
 
-        _audio.Spectrum += OnSpectrum;
+        _core.SetSettings(VSettings.From(Settings.Values, ++_settingsVersion));
+        _loop = new RenderLoop(_core, _notice);
+        _audio.Spectrum += _core.OnAudio;
         _fullscreenTimer.Tick += (_, _) => ApplyPauseState();
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Settings.Save(_saveBackupPending); _saveBackupPending = false; };
 
@@ -63,30 +70,31 @@ public sealed class TrayApp : ApplicationContext
         _ = InitAsync();
     }
 
-    private async Task InitAsync()
+    private Task InitAsync()
     {
-        try
-        {
-            var dataDir = Path.Combine(Log.Dir, "WebView2");
-            // Hintergrund-Drosselung aus: der Visualizer liegt hinter den Symbolen
-            // und würde sonst von Chromium als "verdeckt" verlangsamt.
-            var options = new CoreWebView2EnvironmentOptions(
-                "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion");
-            _env = await CoreWebView2Environment.CreateAsync(null, dataDir, options);
-        }
-        catch (WebView2RuntimeNotFoundException)
-        {
-            MessageBox.Show(L.T(
-                    "Die Microsoft Edge WebView2 Runtime fehlt. Sie ist unter Windows 10 und 11 normalerweise vorinstalliert und kann kostenlos bei Microsoft heruntergeladen werden (\"WebView2 Runtime\").",
-                    "The Microsoft Edge WebView2 Runtime is missing. It normally ships with Windows 10 and 11 and can be downloaded for free from Microsoft (\"WebView2 Runtime\")."),
-                Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            ExitApp();
-            return;
-        }
         RebuildWindows();
         _audio.Start(Settings.AudioDeviceId);
         _fullscreenTimer.Start();
         Log.Info($"Started {Application.ProductVersion}, screens: {Screen.AllScreens.Length}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>WebView2 nur für das Einstellungsfenster, erst beim ersten Öffnen.</summary>
+    private async Task<CoreWebView2Environment?> GetWebViewAsync()
+    {
+        if (_env != null) return _env;
+        try
+        {
+            _env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Log.Dir, "WebView2"));
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            MessageBox.Show(L.T(
+                    "Für das Einstellungsfenster wird die Microsoft Edge WebView2 Runtime benötigt. Sie ist unter Windows 10 und 11 normalerweise vorinstalliert und kann kostenlos bei Microsoft heruntergeladen werden.",
+                    "The settings window needs the Microsoft Edge WebView2 Runtime. It normally ships with Windows 10 and 11 and can be downloaded for free from Microsoft."),
+                Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        return _env;
     }
 
     // ---------------------------------------------------------------- Fenster
@@ -100,16 +108,19 @@ public sealed class TrayApp : ApplicationContext
 
     private void RebuildWindows()
     {
-        if (_env == null || _exiting) return;
+        if (_exiting) return;
+        _loop.SetWindows(Array.Empty<DesktopWindow>()); // Zeichen-Thread loslassen
         foreach (var w in _windows) { w.Close(); w.Dispose(); }
         _windows.Clear();
         foreach (var screen in TargetScreens())
         {
-            var w = new WallpaperWindow(screen, _env, _appDir, () => Settings.Values);
+            var w = new DesktopWindow(screen);
+            w.RepaintRequested = _loop.Invalidate;
             _windows.Add(w);
             w.Show();
         }
         if (_windows.Count == 0) Native.RefreshWallpaper(_originalWallpaper);
+        _loop.SetWindows(_windows);
         ApplyPauseState();
     }
 
@@ -119,21 +130,6 @@ public sealed class TrayApp : ApplicationContext
     private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
     {
         if (e.Mode == PowerModes.Resume) _ui.Post(_ => RebuildWindows(), null);
-    }
-
-    private void OnSpectrum(double[] bands)
-    {
-        // JSON einmal bauen, an alle Fenster verteilen
-        var sb = new System.Text.StringBuilder(bands.Length * 8 + 8);
-        sb.Append("{\"a\":[");
-        for (int i = 0; i < bands.Length; i++)
-        {
-            if (i > 0) sb.Append(',');
-            sb.Append(bands[i].ToString("0.####", System.Globalization.CultureInfo.InvariantCulture));
-        }
-        sb.Append("]}");
-        var json = sb.ToString();
-        _ui.Post(_ => { foreach (var w in _windows) w.SendAudio(json); }, null);
     }
 
     // ---------------------------------------------------------------- Pause / Vollbild
@@ -149,7 +145,11 @@ public sealed class TrayApp : ApplicationContext
                 FullscreenPolicy.PauseAffected => fullscreenScreen != null && fullscreenScreen == w.Screen.DeviceName,
                 _ => false,
             };
-            w.SetPaused(pause);
+            if (w.IsPaused != pause)
+            {
+                w.IsPaused = pause;
+                _loop.Invalidate();
+            }
         }
     }
 
@@ -173,18 +173,91 @@ public sealed class TrayApp : ApplicationContext
 
     // ---------------------------------------------------------------- Einstellungen
 
+    /// <summary>Einstellungen, die die native Version nicht hat (Browser-spezifisch) und die im Fenster ausgeblendet werden.</summary>
+    public static readonly string[] HiddenKeys =
+        { "renderScale", "useBgImage", "bgImage", "bgBlur", "bgDim", "useLivelyValues", "presetHelp" };
+
     public void SetValue(string key, JsonNode? value)
     {
         if (!Definition.IsSetting(key)) return;
         Settings.Values[key] = value;
-        foreach (var w in _windows) w.SendSetting(key, value);
+        ApplyToVisualizer();
         ScheduleSave(backup: false);
     }
+
+    private void ApplyToVisualizer()
+    {
+        _core.SetSettings(VSettings.From(Settings.Values, ++_settingsVersion));
+        _loop.Invalidate();
+    }
+
+    private void ShowNotice(string de, string en) => _notice.Show(L.T(de, en), _core.Now);
 
     public void PressButton(string key)
     {
         if (!Definition.IsButton(key)) return;
-        foreach (var w in _windows) w.SendSetting(key, JsonValue.Create(true));
+        int slot = (int)Math.Clamp(Settings.Values.TryGetValue("slotNumber", out var sn) && sn is JsonValue v &&
+                                   v.TryGetValue(out double d) ? d : 0, 0, 2) + 1;
+        switch (key)
+        {
+            case "saveSlot":
+                Settings.Slots[slot.ToString()] = new SettingsSlot
+                {
+                    SavedAt = DateTime.Now,
+                    Values = Settings.Values.ToDictionary(e => e.Key, e => e.Value?.DeepClone()),
+                };
+                Settings.Save(backup: true);
+                ShowNotice($"Einstellungen in Speicherplatz {slot} gesichert", $"Settings saved to slot {slot}");
+                break;
+            case "loadSlot":
+                if (!Settings.Slots.TryGetValue(slot.ToString(), out var data))
+                {
+                    ShowNotice($"Speicherplatz {slot} ist leer", $"Slot {slot} is empty");
+                    break;
+                }
+                ApplyValues(data.Values);
+                ShowNotice($"Speicherplatz {slot} geladen ({data.SavedAt:g})", $"Slot {slot} loaded ({data.SavedAt:g})");
+                break;
+            case "applyPreset":
+                LoadPreset();
+                break;
+        }
+    }
+
+    private void LoadPreset()
+    {
+        var file = Settings.Values.TryGetValue("presetFile", out var pf) && pf is JsonValue jv &&
+                   jv.TryGetValue(out string? name) ? name : "";
+        // Nur Dateien aus dem Ordner presets
+        if (string.IsNullOrEmpty(file) || !System.Text.RegularExpressions.Regex.IsMatch(file, @"^presets\\[\w .()\-]+\.json$"))
+            return;
+        var path = Path.Combine(Definition.WebDir, file);
+        try
+        {
+            if (new FileInfo(path).Length > 65536) throw new InvalidDataException("too large");
+            if (JsonNode.Parse(File.ReadAllText(path)) is not JsonObject obj) throw new InvalidDataException("no object");
+            var values = new Dictionary<string, JsonNode?>();
+            foreach (var (k, v) in obj)
+                values[k] = v is JsonObject o && o.ContainsKey("value") ? o["value"]?.DeepClone() : v?.DeepClone();
+            ApplyValues(values);
+            ShowNotice($"Preset geladen: {Path.GetFileName(file)}", $"Preset loaded: {Path.GetFileName(file)}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("LoadPreset", ex);
+            ShowNotice("Preset konnte nicht gelesen werden", "Could not read preset");
+        }
+    }
+
+    /// <summary>Werte übernehmen (nur bekannte Regler, Auswahlfelder bleiben), speichern, Fenster aktualisieren.</summary>
+    private void ApplyValues(IReadOnlyDictionary<string, JsonNode?> values)
+    {
+        foreach (var (k, v) in values)
+            if (Definition.IsSetting(k) && k is not ("presetFile" or "slotNumber"))
+                Settings.Values[k] = v?.DeepClone();
+        ApplyToVisualizer();
+        ScheduleSave(backup: true);
+        _settingsWindow?.RefreshValues();
     }
 
     public void ResetToDefaults()
@@ -192,18 +265,8 @@ public sealed class TrayApp : ApplicationContext
         Settings.Save(backup: true); // vorher sichern
         Settings.Values.Clear();
         Settings.FillDefaults(Definition.Defaults);
-        PushAllSettings();
+        ApplyToVisualizer();
         ScheduleSave(backup: false);
-    }
-
-    /// <summary>Alle Werte neu senden. Ein im Visualizer geladenes Preset oder ein Speicherplatz wird dabei verworfen.</summary>
-    private void PushAllSettings()
-    {
-        foreach (var w in _windows)
-        {
-            w.SendSetting("useLivelyValues", JsonValue.Create(true));
-            w.SendAllSettings();
-        }
     }
 
     private void ScheduleSave(bool backup)
@@ -213,15 +276,16 @@ public sealed class TrayApp : ApplicationContext
         _saveTimer.Start();
     }
 
-    public void OpenSettings()
+    public async void OpenSettings()
     {
-        if (_env == null) return;
         if (_settingsWindow is { IsDisposed: false })
         {
             _settingsWindow.Activate();
             return;
         }
-        _settingsWindow = new SettingsWindow(this, _env, _appDir);
+        var env = await GetWebViewAsync();
+        if (env == null || _settingsWindow is { IsDisposed: false }) return;
+        _settingsWindow = new SettingsWindow(this, env, _appDir);
         _settingsWindow.FormClosed += (_, _) => { Settings.Save(backup: true); _settingsWindow = null; };
         _settingsWindow.Show();
     }
@@ -257,6 +321,8 @@ public sealed class TrayApp : ApplicationContext
             Settings.Save(backup: true); // alten Stand sichern
             Settings = imported;
             Settings.Save(backup: false);
+            ApplyToVisualizer();
+            _settingsWindow?.RefreshValues();
             RebuildWindows();
             _audio.Start(Settings.AudioDeviceId);
             Balloon(L.T("Einstellungen importiert.", "Settings imported."));
@@ -414,6 +480,8 @@ public sealed class TrayApp : ApplicationContext
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _audio.Dispose();
         _settingsWindow?.Close();
+        _loop.SetWindows(Array.Empty<DesktopWindow>());
+        _loop.Dispose();
         foreach (var w in _windows) { w.Close(); w.Dispose(); }
         _windows.Clear();
         _shellWatcher.Dispose();

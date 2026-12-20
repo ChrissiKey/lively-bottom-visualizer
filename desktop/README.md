@@ -2,11 +2,19 @@
 
 **🇩🇪 Deutsch · 🇬🇧 English below**
 
-Eigenständiges Windows-Programm für den Bottom Visualizer – **ohne Lively**. Ersetzt den Desktop-Hintergrund,
-läuft im Infobereich der Taskleiste und benutzt denselben Visualizer wie die Lively-Version (Ordner `../wallpaper`).
+Eigenständiges Windows-Programm für den Bottom Visualizer – **ohne Lively**. Ersetzt den Desktop-Hintergrund
+und läuft im Infobereich der Taskleiste. Ab Version 0.2 zeichnet es **nativ mit Direct2D** direkt über die
+Grafikkarte, ohne Browser im Hintergrund. Die Visualizer-Logik ist eine direkte Übertragung der Lively-Version
+(`../wallpaper/main.js`) nach C#; Regler, Gruppen und Presets kommen aus denselben Dateien.
 
-> **Beta:** Stufe 1. Gebaut und mit nachgebildeten Daten getestet, aber noch nicht auf vielen Windows-Systemen.
+> **Beta.** Gebaut und mit nachgebildeten Daten getestet, aber noch nicht auf vielen Windows-Systemen.
 > Rückmeldungen bitte als Issue.
+
+| | Lively / WebView2 | Desktop 0.2 nativ |
+|---|---|---|
+| Zeichnen | Browser-Kern (Chromium) pro Bildschirm | Direct2D, ein Prozess für alle Bildschirme |
+| Einstellungsfenster | – | WebView2, nur solange es offen ist |
+| Speicher | mehrere hundert MB | deutlich weniger (Messwerte folgen) |
 
 ## Funktionen
 
@@ -16,7 +24,7 @@ läuft im Infobereich der Taskleiste und benutzt denselben Visualizer wie die Li
 | 🖥️🖥️ **Mehrere Bildschirme** | *Nur Hauptbildschirm*, *auf allen duplizieren* oder *ausgewählte Bildschirme*. Jeder Bildschirm wird in seiner eigenen Auflösung gezeichnet, nichts wird gestreckt. |
 | 🎮 **Spiele / Vollbild** | *Weiterlaufen*, *nur den Bildschirm mit dem Spiel pausieren* oder *alle pausieren*. Pausiert = keine Last. |
 | 🎚️ **Einstellungen** | Eigenes Fenster mit denselben sieben Gruppen wie in Lively, Änderungen wirken sofort auf allen Bildschirmen. |
-| 💾 **Sicherung** | Einstellungen als Datei exportieren und importieren. Automatische Sicherung bei jedem Schließen des Einstellungsfensters (die letzten 20). |
+| 💾 **Sicherung** | Drei Speicherplätze (Gruppe 6), Presets, Export und Import als Datei, automatische Sicherung bei jedem Schließen des Einstellungsfensters (die letzten 20). |
 | 🔊 **Audio** | Systemton direkt abgreifen, Audiogerät wählbar, Gerätewechsel wird erkannt. Feinere Bass-Auflösung als in Lively (≈ 12 Hz). Töne unter 30 Hz (z. B. Wachhalte-Töne für Lautsprecher) landen im untersten Band, das standardmäßig ausgeblendet ist. |
 | 🚀 **Autostart** | *Mit Windows starten* per Häkchen im Tray-Menü. |
 
@@ -27,7 +35,9 @@ läuft im Infobereich der Taskleiste und benutzt denselben Visualizer wie die Li
 3. Rechtsklick auf das Symbol im Infobereich → Menü. Doppelklick → Einstellungen.
 4. Lively vorher beenden, sonst liegen zwei Hintergründe übereinander.
 
-Voraussetzung: Windows 10 oder 11 mit **Microsoft Edge WebView2 Runtime** (bei Windows 10/11 normalerweise vorinstalliert).
+Voraussetzung: Windows 10 oder 11. Für das Einstellungsfenster die **Microsoft Edge WebView2 Runtime** (bei Windows 10/11 normalerweise vorinstalliert).
+
+Nicht in der nativen Version: Hintergrundbild und interne Render-Auflösung (beides Browser-Funktionen, im Einstellungsfenster ausgeblendet).
 
 Windows SmartScreen kann beim ersten Start warnen, weil das Programm nicht signiert ist: *Weitere Informationen → Trotzdem ausführen*.
 
@@ -54,8 +64,9 @@ Braucht das .NET 8 SDK. Baut auch unter Linux (über die Framework-Referenz auf 
 
 ## 🇬🇧 English
 
-Standalone Windows app for the Bottom Visualizer – **no Lively needed**. Replaces the desktop background, lives in the
-notification area and uses the same visualizer as the Lively version.
+Standalone Windows app for the Bottom Visualizer – **no Lively needed**. Replaces the desktop background and lives in
+the notification area. Since 0.2 it renders **natively with Direct2D** – no browser running in the background. The
+visualizer logic is a direct C# port of the Lively version; settings and presets come from the same files.
 
 - **Desktop background** behind the icons; the normal wallpaper comes back on exit.
 - **Multiple displays:** primary only, duplicate on all, or selected displays – each rendered at its own resolution.

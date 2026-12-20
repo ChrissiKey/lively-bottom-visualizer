@@ -29,6 +29,9 @@ public sealed class AppSettings
     /// <summary>Audiogerät (ID), leer = Windows-Standardgerät.</summary>
     public string AudioDeviceId { get; set; } = "";
 
+    /// <summary>Speicherplätze 1–3: komplette Sicherungen aller Regler.</summary>
+    public Dictionary<string, SettingsSlot> Slots { get; set; } = new();
+
     public static string Dir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BottomVisualizer");
 
@@ -114,4 +117,11 @@ public sealed class AppSettings
         s.FillDefaults(defaults);
         return s;
     }
+}
+
+/// <summary>Ein Speicherplatz: alle Reglerwerte zu einem Zeitpunkt.</summary>
+public sealed class SettingsSlot
+{
+    public DateTime SavedAt { get; set; }
+    public Dictionary<string, JsonNode?> Values { get; set; } = new();
 }
